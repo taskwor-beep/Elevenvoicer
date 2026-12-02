@@ -232,6 +232,10 @@ export default function HomePage() {
             localEngineUrl={localEngineUrl}
             hfConfigured={hfReady}
             localConfigured={localReady}
+            onSaveLocalUrl={(url) => {
+              setLocalEngineUrl(url);
+              localStorage.setItem("voicer_local_tts_url", url);
+            }}
             onAudioGenerated={handleAudioGenerated}
             onOpenSettings={() => setSettingsOpen(true)}
           />

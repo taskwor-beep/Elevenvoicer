@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Wand2,
+  ExternalLink,
 } from "lucide-react";
 import {
   DARIJA_PRESET_SCRIPTS,
@@ -28,6 +29,7 @@ interface OpenSourceStudioProps {
   localEngineUrl: string;
   hfConfigured: boolean;
   localConfigured: boolean;
+  onSaveLocalUrl: (url: string) => void;
   onAudioGenerated: (item: GeneratedAudioItem) => void;
   onOpenSettings: () => void;
 }
@@ -37,6 +39,7 @@ export default function OpenSourceStudio({
   localEngineUrl,
   hfConfigured,
   localConfigured,
+  onSaveLocalUrl,
   onAudioGenerated,
   onOpenSettings,
 }: OpenSourceStudioProps) {
@@ -64,6 +67,8 @@ export default function OpenSourceStudio({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [quotaHint, setQuotaHint] = useState(false);
+  const [colabInput, setColabInput] = useState(localEngineUrl);
+  const [colabSavedNotice, setColabSavedNotice] = useState(false);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -565,30 +570,60 @@ export default function OpenSourceStudio({
 
           {/* Free Google Colab T4 GPU Solution Card */}
           <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/20 to-[#0d141c] p-5">
-            <div className="mb-2 flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-emerald-400" />
-              <h3 className="text-sm font-bold text-white">
-                الحل المجاني لتشغيل KasbahTTS بلا حدود (Google Colab T4)
-              </h3>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Terminal className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-bold text-white">
+                  ربط خادم Google Colab المجاني (بلا حدود)
+                </h3>
+              </div>
+              <a
+                href="https://colab.research.google.com/github/taskwor-beep/Elevenvoicer/blob/main/python-engine/Voicer213_Colab_Free_GPU.ipynb"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/30"
+              >
+                فتح في Colab <ExternalLink className="h-3 w-3" />
+              </a>
             </div>
-            <p className="text-xs leading-relaxed text-slate-300">
-              بدلاً من حد الـ 3 دقائق في ZeroGPU، أرفقنا دفتر{" "}
-              <code className="rounded bg-black/50 px-1 text-emerald-300">
-                python-engine/Voicer213_Colab_Free_GPU.ipynb
-              </code>{" "}
-              يعمل على GPU T4 مجاني لساعات ويعطيك رابط Cloudflare مؤقتاً (بدون بطاقة بنكية) تلصقه في الإعدادات!
-            </p>
-            <ul className="mt-2 space-y-1 text-xs text-slate-300">
-              <li>• صوت رجالي أصيل: <strong>Hadra-Kokoro (`rawi` / `kahwa`)</strong></li>
-              <li>• استنساخ أي صوت بالدارجة: <strong>Voice213/KasbahTTS-V0 (MIT)</strong></li>
-            </ul>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="mt-3 w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
-            >
-              إدخال رابط Colab أو الخادم المحلي الآن
-            </button>
+            <ol className="mt-2 list-inside list-decimal space-y-1 text-xs leading-relaxed text-slate-300">
+              <li>اضغط <strong>فتح في Colab</strong> أعلاه، واختر من القائمة <strong>Runtime ← Change runtime type ← T4 GPU</strong>.</li>
+              <li>شغّل الخلايا الثلاث بالترتيب وانتظر ظهور رابط <code className="rounded bg-black/50 px-1 text-emerald-300">https://xxxx.trycloudflare.com</code>.</li>
+              <li>الصق الرابط هنا واضغط <strong>ربط الآن</strong> ثم اختر بطاقة <strong>خادم Colab / المحلي</strong>.</li>
+            </ol>
+            <div className="mt-3 flex gap-2">
+              <input
+                type="url"
+                dir="ltr"
+                value={colabInput}
+                onChange={(e) => {
+                  setColabInput(e.target.value);
+                  setColabSavedNotice(false);
+                }}
+                placeholder="https://xxxx.trycloudflare.com"
+                className="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const cleaned = colabInput.trim().replace(/\/+$/, "");
+                  onSaveLocalUrl(cleaned);
+                  setColabInput(cleaned);
+                  setColabSavedNotice(true);
+                  if (cleaned) {
+                    handleEngineSwitch("local-python");
+                  }
+                }}
+                className="shrink-0 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+              >
+                ربط الآن
+              </button>
+            </div>
+            {colabSavedNotice && (
+              <p className="mt-2 text-[11px] font-semibold text-emerald-300">
+                ✅ تم حفظ رابط الخادم وتفعيل وضع خادم Colab / المحلي!
+              </p>
+            )}
           </div>
         </div>
       </div>
