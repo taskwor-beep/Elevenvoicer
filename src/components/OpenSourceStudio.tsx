@@ -8,7 +8,6 @@ import {
   Square,
   Sparkles,
   Loader2,
-  ExternalLink,
   Terminal,
   CheckCircle2,
   AlertTriangle,
@@ -42,14 +41,14 @@ export default function OpenSourceStudio({
   onOpenSettings,
 }: OpenSourceStudioProps) {
   const [selectedEngineId, setSelectedEngineId] =
-    useState<OpenSourceEngineInfo["id"]>("kasbah-v1");
+    useState<OpenSourceEngineInfo["id"]>("edge-dz");
   const engineInfo =
     OPENSOURCE_ENGINES.find((e) => e.id === selectedEngineId) || OPENSOURCE_ENGINES[0];
 
   const [voice, setVoice] = useState(engineInfo.presetVoices[0].id);
   const [dialect, setDialect] = useState("Algerian Lahgtna");
   const [text, setText] = useState(
-    "صباح الخير خاوتي! واش راكم اليوم؟ هذا الصوت مولّد بنموذج مفتوح المصدر مخصص للدارجة الجزائرية."
+    "السلام عليكم خاوتي! واش راكم اليوم؟ مرحبا بيكم في الاستوديو الجزائري، التوصيل متوفر لـ 58 ولاية والدفع عند الاستلام."
   );
   const [refText, setRefText] = useState("");
   const [refFile, setRefFile] = useState<File | null>(null);
@@ -57,6 +56,7 @@ export default function OpenSourceStudio({
   const [recording, setRecording] = useState(false);
 
   const [speed, setSpeed] = useState(1.0);
+  const [pitch, setPitch] = useState(0);
   const [temperature, setTemperature] = useState(0.7);
   const [exaggeration, setExaggeration] = useState(0.5);
   const [stripDiacritics, setStripDiacritics] = useState(true);
@@ -84,6 +84,8 @@ export default function OpenSourceStudio({
     setRefUrl(URL.createObjectURL(file));
     if (engineInfo.presetVoices.some((v) => v.id === "custom")) {
       setVoice("custom");
+    } else if (engineInfo.presetVoices.some((v) => v.id === "kasbah_custom")) {
+      setVoice("kasbah_custom");
     }
   };
 
@@ -132,10 +134,11 @@ export default function OpenSourceStudio({
       form.append("dialect", dialect);
       form.append("ref_text", refText.trim());
       form.append("speed", String(speed));
+      form.append("pitch", String(pitch));
       form.append("temperature", String(temperature));
       form.append("exaggeration", String(exaggeration));
       form.append("strip_diacritics", String(stripDiacritics));
-      if (refFile) {
+      if (refFile && engineInfo.supportsCloning) {
         form.append("ref_audio", refFile, refFile.name);
       }
 
@@ -152,20 +155,23 @@ export default function OpenSourceStudio({
       if (res.ok && res.headers.get("content-type")?.includes("audio")) {
         const blob = await res.blob();
         const engineMap: Record<OpenSourceEngineInfo["id"], GeneratedAudioItem["engine"]> = {
+          "edge-dz": "opensource-edge",
           "kasbah-v1": "opensource-kasbah",
           omnivoice: "opensource-omnivoice",
           chatterbox: "opensource-chatterbox",
           "local-python": "opensource-local",
         };
+        const voiceLabel =
+          engineInfo.presetVoices.find((v) => v.id === voice)?.labelAr || voice;
         onAudioGenerated({
           id: `os-${Date.now()}`,
-          title: `${engineInfo.name} — ${refFile ? "استنساخ مخصص" : voice}`,
+          title: `${engineInfo.name} — ${refFile && engineInfo.supportsCloning ? "استنساخ مخصص" : voiceLabel}`,
           engine: engineMap[selectedEngineId],
-          voiceName: refFile ? `صوت مخصص (${refFile.name})` : voice,
+          voiceName: refFile && engineInfo.supportsCloning ? `صوت مخصص (${refFile.name})` : voiceLabel,
           dialect: selectedEngineId === "omnivoice" ? dialect : "الدارجة الجزائرية",
           text: text.trim(),
           audioUrl: URL.createObjectURL(blob),
-          format: "wav",
+          format: selectedEngineId === "edge-dz" ? "mp3" : "wav",
           createdAt: new Date().toISOString(),
           isDemo: false,
         });
@@ -174,7 +180,7 @@ export default function OpenSourceStudio({
       }
 
       const data = await res.json().catch(() => ({}));
-      setError(data.error || "تعذر التوليد من المحرك المفتوح المصدر.");
+      setError(data.error || "تعذر التوليد من المحرك.");
       if (data.quotaExceeded || res.status === 429) {
         setQuotaHint(true);
       }
@@ -187,10 +193,11 @@ export default function OpenSourceStudio({
 
   return (
     <div className="space-y-6">
-      {/* Open-Source Engine Selector Cards */}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      {/* Engine Selector Cards */}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         {OPENSOURCE_ENGINES.map((eng) => {
           const active = eng.id === selectedEngineId;
+          const isUnlimited = eng.id === "edge-dz" || eng.id === "local-python";
           return (
             <button
               key={eng.id}
@@ -198,13 +205,19 @@ export default function OpenSourceStudio({
               onClick={() => handleEngineSwitch(eng.id)}
               className={`flex flex-col justify-between rounded-2xl border p-4 text-right transition ${
                 active
-                  ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
+                  ? "border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-500/10"
                   : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
               }`}
             >
               <div>
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      isUnlimited
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-amber-500/15 text-amber-300"
+                    }`}
+                  >
                     {eng.license}
                   </span>
                   <Cpu className={`h-4 w-4 ${active ? "text-emerald-400" : "text-slate-500"}`} />
@@ -227,10 +240,14 @@ export default function OpenSourceStudio({
         <div className="space-y-5 rounded-2xl border border-slate-800 bg-[#0d141c] p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-bold text-white">
-              توليد الدارجة الجزائرية عبر {engineInfo.name}
+              توليد الصوت عبر: {engineInfo.name}
             </h2>
             <div className="flex items-center gap-2 text-xs">
-              {selectedEngineId === "local-python" ? (
+              {selectedEngineId === "edge-dz" ? (
+                <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> مجاني وبلا حدود (رجالي + نسائي)
+                </span>
+              ) : selectedEngineId === "local-python" ? (
                 <span
                   className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
                     localConfigured
@@ -240,11 +257,11 @@ export default function OpenSourceStudio({
                 >
                   {localConfigured ? (
                     <>
-                      <CheckCircle2 className="h-3.5 w-3.5" /> خادم محلي مربوط
+                      <CheckCircle2 className="h-3.5 w-3.5" /> خادم Colab / محلي مربوط
                     </>
                   ) : (
                     <>
-                      <AlertTriangle className="h-3.5 w-3.5" /> أضف رابط الخادم المحلي
+                      <AlertTriangle className="h-3.5 w-3.5" /> اربط رابط Colab المجاني من الإعدادات
                     </>
                   )}
                 </span>
@@ -252,11 +269,11 @@ export default function OpenSourceStudio({
                 <span
                   className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 ${
                     hfConfigured
-                      ? "bg-emerald-500/15 text-emerald-300"
+                      ? "bg-amber-500/15 text-amber-300"
                       : "bg-slate-800 text-slate-300"
                   }`}
                 >
-                  {hfConfigured ? "HF_TOKEN مفعّل (ZeroGPU)" : "يعمل عبر Hugging Face ZeroGPU"}
+                  ZeroGPU (~3.5 د/يوم للحساب المجاني)
                 </span>
               )}
             </div>
@@ -266,7 +283,7 @@ export default function OpenSourceStudio({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-300">
-                الشخصية / وضع التوليد
+                الصوت المختار
               </label>
               <select
                 value={voice}
@@ -308,7 +325,7 @@ export default function OpenSourceStudio({
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-300">
-                النص بالدارجة الجزائرية (يُفضّل كتابة الأرقام بالحروف)
+                النص بالدارجة الجزائرية أو العربية
               </label>
               <button
                 type="button"
@@ -356,21 +373,39 @@ export default function OpenSourceStudio({
               />
             </div>
 
-            <div>
-              <div className="mb-1 flex justify-between text-xs">
-                <span className="text-slate-300">التنوع الصوتي (Temperature)</span>
-                <span className="text-emerald-400">{temperature.toFixed(2)}</span>
+            {selectedEngineId === "edge-dz" ? (
+              <div>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span className="text-slate-300">طبقة الصوت (Pitch)</span>
+                  <span className="text-emerald-400">{pitch >= 0 ? `+${pitch}` : pitch} Hz</span>
+                </div>
+                <input
+                  type="range"
+                  min={-25}
+                  max={25}
+                  step={1}
+                  value={pitch}
+                  onChange={(e) => setPitch(Number(e.target.value))}
+                  className="w-full"
+                />
               </div>
-              <input
-                type="range"
-                min={0.2}
-                max={1.2}
-                step={0.05}
-                value={temperature}
-                onChange={(e) => setTemperature(Number(e.target.value))}
-                className="w-full"
-              />
-            </div>
+            ) : (
+              <div>
+                <div className="mb-1 flex justify-between text-xs">
+                  <span className="text-slate-300">التنوع الصوتي (Temperature)</span>
+                  <span className="text-emerald-400">{temperature.toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.2}
+                  max={1.2}
+                  step={0.05}
+                  value={temperature}
+                  onChange={(e) => setTemperature(Number(e.target.value))}
+                  className="w-full"
+                />
+              </div>
+            )}
 
             {selectedEngineId === "chatterbox" && (
               <div>
@@ -407,26 +442,36 @@ export default function OpenSourceStudio({
             <div className="space-y-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs text-amber-200">
               <p className="font-semibold">{error}</p>
               {quotaHint && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span>
-                    ملاحظة: خوادم ZeroGPU المجانية تطلب توكن Hugging Face مجاني (HF_TOKEN) عند استنفاد الحصة المجهولة.
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onOpenSettings}
-                    className="rounded-lg bg-amber-500 px-2.5 py-1 font-bold text-slate-950"
-                  >
-                    إضافة HF_TOKEN مجاني
-                  </button>
-                  <a
-                    href="https://huggingface.co/settings/tokens"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-emerald-300 underline"
-                  >
-                    إنشاء توكن من هنا <ExternalLink className="h-3 w-3" />
-                  </a>
+                <div className="space-y-2 pt-1 text-slate-200">
+                  <p>
+                    <strong>لماذا ظهر هذا التنبيه؟</strong> خدمة Hugging Face ZeroGPU تمنح الحسابات المجانية ~3.5 دقائق GPU يومياً فقط (ويكلف التوسيع اشتراك PRO).
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleEngineSwitch("edge-dz")}
+                      className="rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950"
+                    >
+                      التبديل إلى Edge Neural الجزائر (مجاني وبلا حدود)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleEngineSwitch("local-python")}
+                      className="rounded-lg bg-cyan-500 px-3 py-1.5 font-bold text-slate-950"
+                    >
+                      أو تشغيل KasbahTTS على Google Colab مجاناً
+                    </button>
+                  </div>
                 </div>
+              )}
+              {selectedEngineId === "local-python" && !localConfigured && (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="rounded-lg bg-cyan-500 px-3 py-1.5 font-bold text-slate-950"
+                >
+                  إدخال رابط خادم Colab / المحلي
+                </button>
               )}
             </div>
           )}
@@ -440,25 +485,27 @@ export default function OpenSourceStudio({
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                جاري التوليد عبر النموذج المفتوح المصدر...
+                جاري التوليد...
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                توليد الصوت بالدارجة الآن (مفتوح المصدر)
+                توليد الصوت بالدارجة الآن
               </>
             )}
           </button>
         </div>
 
-        {/* Right: Zero-Shot Reference Audio & Local Self-Host Guide */}
+        {/* Right: Zero-Shot Reference Audio & Free Colab Guide */}
         <div className="space-y-5 lg:col-span-5">
           <div className="rounded-2xl border border-slate-800 bg-[#0d141c] p-5">
             <h3 className="mb-1 text-sm font-bold text-white">
-              استنساخ فوري مفتوح المصدر (اختياري)
+              استنساخ صوت رجالي أو نسائي (KasbahTTS / Colab / OmniVoice)
             </h3>
             <p className="mb-4 text-xs text-slate-400">
-              ارفع مقطعاً مدته 5–15 ثانية (أو سجّل بصوتك) ليتكلم النموذج المفتوح المصدر بالدارجة بنفس خامة الصوت!
+              {engineInfo.supportsCloning
+                ? "ارفع مقطعاً مدته 5–15 ثانية (أو سجّل صوتك) ليتكلم النموذج بالدارجة بنفس الصوت (رجالي أو نسائي)."
+                : "محرك Edge Neural يعمل بأصوات جاهزة (إسماعيل رجالي / أمينة نسائي). لاستنساخ صوتك الخاص مجاناً اختر محرك خادم Colab (KasbahTTS-V0)."}
             </p>
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -509,36 +556,39 @@ export default function OpenSourceStudio({
                   type="text"
                   value={refText}
                   onChange={(e) => setRefText(e.target.value)}
-                  placeholder="النص المنطوق داخل المقطع المرجعي (اختياري، يحسّن الدقة)"
+                  placeholder="النص المنطوق داخل المقطع المرجعي (اختياري)"
                   className="w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-white placeholder-slate-500"
                 />
               </div>
             )}
           </div>
 
-          {/* Local Self-Host Worker Card */}
-          <div className="rounded-2xl border border-slate-800 bg-[#0d141c] p-5">
+          {/* Free Google Colab T4 GPU Solution Card */}
+          <div className="rounded-2xl border border-emerald-500/30 bg-gradient-to-br from-emerald-950/20 to-[#0d141c] p-5">
             <div className="mb-2 flex items-center gap-2">
-              <Terminal className="h-4 w-4 text-cyan-400" />
-              <h3 className="text-sm font-bold text-white">تشغيل النماذج محلياً 100% (بدون قيود)</h3>
+              <Terminal className="h-4 w-4 text-emerald-400" />
+              <h3 className="text-sm font-bold text-white">
+                الحل المجاني لتشغيل KasbahTTS بلا حدود (Google Colab T4)
+              </h3>
             </div>
-            <p className="text-xs leading-relaxed text-slate-400">
-              أرفقنا لك خادم بايثون مفتوح المصدر في مجلد{" "}
-              <code className="rounded bg-black/50 px-1 text-emerald-300">python-engine/</code>{" "}
-              يدعم:
+            <p className="text-xs leading-relaxed text-slate-300">
+              بدلاً من حد الـ 3 دقائق في ZeroGPU، أرفقنا دفتر{" "}
+              <code className="rounded bg-black/50 px-1 text-emerald-300">
+                python-engine/Voicer213_Colab_Free_GPU.ipynb
+              </code>{" "}
+              يعمل على GPU T4 مجاني لساعات ويعطيك رابط Cloudflare مؤقتاً (بدون بطاقة بنكية) تلصقه في الإعدادات!
             </p>
             <ul className="mt-2 space-y-1 text-xs text-slate-300">
-              <li>• <strong>algerian-nlp/Hadra-TTS-kokoro</strong> (327MB — سريع حتى على CPU)</li>
-              <li>• <strong>Voice213/KasbahTTS-V0</strong> (رخصة MIT — جودة استنساخ عالية على GPU)</li>
+              <li>• صوت رجالي أصيل: <strong>Hadra-Kokoro (`rawi` / `kahwa`)</strong></li>
+              <li>• استنساخ أي صوت بالدارجة: <strong>Voice213/KasbahTTS-V0 (MIT)</strong></li>
             </ul>
-            <pre
-              dir="ltr"
-              className="mt-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950 p-3 text-[11px] text-emerald-300"
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="mt-3 w-full rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 hover:bg-emerald-500/25"
             >
-{`cd python-engine
-pip install -r requirements.txt
-uvicorn server:app --host 0.0.0.0 --port 8000`}
-            </pre>
+              إدخال رابط Colab أو الخادم المحلي الآن
+            </button>
           </div>
         </div>
       </div>

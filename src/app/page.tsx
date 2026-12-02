@@ -163,24 +163,24 @@ export default function HomePage() {
           <button
             onClick={() => setActiveTab("opensource")}
             className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "opensource"
-                ? "border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-500/10"
-                : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
+              ? "border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-500/10"
+              : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
               }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
               <Cpu className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">1. الدارجة المفتوحة المصدر</p>
-              <p className="text-xs text-slate-400">KasbahTTS & OmniVoice (مجاني)</p>
+              <p className="text-sm font-extrabold text-white">1. الدارجة المجانية والمفتوحة</p>
+              <p className="text-xs text-slate-400">Edge الجزائر + KasbahTTS + Colab</p>
             </div>
           </button>
 
           <button
             onClick={() => setActiveTab("darija")}
             className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "darija"
-                ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
-                : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
+              ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
+              : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
               }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
@@ -195,8 +195,8 @@ export default function HomePage() {
           <button
             onClick={() => setActiveTab("clone")}
             className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "clone"
-                ? "border-cyan-500 bg-cyan-500/10 shadow-lg shadow-cyan-500/10"
-                : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
+              ? "border-cyan-500 bg-cyan-500/10 shadow-lg shadow-cyan-500/10"
+              : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
               }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
@@ -211,8 +211,8 @@ export default function HomePage() {
           <button
             onClick={() => setActiveTab("changer")}
             className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "changer"
-                ? "border-teal-400 bg-teal-500/10 shadow-lg shadow-teal-500/10"
-                : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
+              ? "border-teal-400 bg-teal-500/10 shadow-lg shadow-teal-500/10"
+              : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
               }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">

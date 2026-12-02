@@ -65,6 +65,7 @@ export interface GeneratedAudioItem {
   | "elevenlabs-clone-tts"
   | "elevenlabs-sts"
   | "darija-bridge"
+  | "opensource-edge"
   | "opensource-kasbah"
   | "opensource-omnivoice"
   | "opensource-chatterbox"
@@ -80,7 +81,7 @@ export interface GeneratedAudioItem {
 }
 
 export interface OpenSourceEngineInfo {
-  id: "kasbah-v1" | "omnivoice" | "chatterbox" | "local-python";
+  id: "edge-dz" | "local-python" | "kasbah-v1" | "omnivoice" | "chatterbox";
   name: string;
   repo: string;
   license: string;
@@ -92,32 +93,68 @@ export interface OpenSourceEngineInfo {
 
 export const OPENSOURCE_ENGINES: OpenSourceEngineInfo[] = [
   {
-    id: "kasbah-v1",
-    name: "KasbahTTS V1 (صوت القصبة)",
-    repo: "Voice213/KasbahTTS-V0 / yasuogg/KasbahTTS-V1",
-    license: "MIT",
-    architecture: "F5-TTS / Habibi-TTS (DiT Flow Matching)",
+    id: "edge-dz",
+    name: "Edge Neural الجزائر (مجاني وبلا حدود)",
+    repo: "Microsoft Edge Neural Voices (ar-DZ)",
+    license: "Free / Unlimited",
+    architecture: "Neural Speech (بدون GPU وبدون حصة يومية)",
     descAr:
-      "النموذج المفتوح المصدر المطور للدارجة الجزائرية الأصلية (من مطوري Voice213)، يدعم أصواتاً جزائرية جاهزة واستنساخ أي صوت من عينة 5–15 ثانية.",
+      "يعمل فوراً ومجاناً 100% بلا قيود ZeroGPU! يوفّر صوتين رسميين للجزائر: إسماعيل (رجالي) وأمينة (نسائي)، بالإضافة لأصوات مغاربية وعربية.",
+    supportsCloning: false,
+    presetVoices: [
+      { id: "ar-DZ-IsmaelNeural", labelAr: "إسماعيل — جزائري (رجالي أصيل)" },
+      { id: "ar-DZ-AminaNeural", labelAr: "أمينة — جزائرية (نسائي أصيل)" },
+      { id: "ar-TN-HediNeural", labelAr: "هادي — تونسي (رجالي)" },
+      { id: "ar-TN-ReemNeural", labelAr: "ريم — تونسية (نسائي)" },
+      { id: "ar-MA-JamalNeural", labelAr: "جمال — مغربي (رجالي)" },
+      { id: "ar-MA-MounaNeural", labelAr: "منى — مغربية (نسائي)" },
+      { id: "ar-EG-ShakirNeural", labelAr: "شاكر — مصري (رجالي)" },
+      { id: "ar-SA-HamedNeural", labelAr: "حامد — سعودي (رجالي)" },
+    ],
+  },
+  {
+    id: "local-python",
+    name: "خادم Colab / المحلي (KasbahTTS & Hadra)",
+    repo: "Voice213/KasbahTTS-V0 + algerian-nlp/Hadra-TTS-kokoro",
+    license: "MIT / Apache-2.0 (مجاني بلا حدود)",
+    architecture: "Google Colab T4 مجاني أو محلي (FastAPI)",
+    descAr:
+      "شغّل KasbahTTS-V0 وHadra-Kokoro مجاناً لساعات على Google Colab T4 أو جهازك، بأصوات رجالية ونسائية واستنساخ صوتي بالدارجة بدون حد 3 دقائق!",
     supportsCloning: true,
     presetVoices: [
-      { id: "loubna_1", labelAr: "لبنى 1 (نسائي واضح)" },
-      { id: "loubna_2", labelAr: "لبنى 2 (نسائي سردي)" },
-      { id: "loubna_3", labelAr: "لبنى 3 (نسائي دافئ)" },
-      { id: "kahwa_1", labelAr: "قهوة 1 (رجالي بودكاست)" },
-      { id: "kahwa_2", labelAr: "قهوة 2 (رجالي حيوي)" },
-      { id: "kahwa_3", labelAr: "قهوة 3 (رجالي هادئ)" },
-      { id: "custom", labelAr: "استنساخ صوت مخصص (رفع مقطع)" },
+      { id: "rawi", labelAr: "راوي — Hadra Kokoro (رجالي قصصي)" },
+      { id: "kahwa", labelAr: "قهوة — Hadra Kokoro (رجالي بودكاست)" },
+      { id: "loubna", labelAr: "لبنى — Hadra Kokoro (نسائي واضح)" },
+      { id: "kasbah_custom", labelAr: "KasbahTTS-V0 (استنساخ أي صوت رجالي/نسائي)" },
+    ],
+  },
+  {
+    id: "kasbah-v1",
+    name: "KasbahTTS V1 (ZeroGPU — حصة محدودة)",
+    repo: "Voice213/KasbahTTS-V0 / yasuogg/KasbahTTS-V1",
+    license: "MIT (ZeroGPU ~3.5 دقيقة/يوم)",
+    architecture: "F5-TTS / Habibi-TTS (Hugging Face Space)",
+    descAr:
+      "ملاحظة: كل الشخصيات الجاهزة في هذا الـ Space نسائية (لبنى وقهوة). للحصول على صوت رجالي ارفع مقطعاً مرجعياً رجالياً، أو استخدم Edge / Colab بلا حدود.",
+    supportsCloning: true,
+    presetVoices: [
+      { id: "loubna_1", labelAr: "لبنى 1 (نسائي سردي دافئ)" },
+      { id: "loubna_2", labelAr: "لبنى 2 (نسائي حكايات)" },
+      { id: "loubna_3", labelAr: "لبنى 3 (نسائي عفوي)" },
+      { id: "kahwa_1", labelAr: "قهوة 1 (نسائي بودكاست + فرنسية)" },
+      { id: "kahwa_2", labelAr: "قهوة 2 (نسائي بودكاست حيوي)" },
+      { id: "kahwa_3", labelAr: "قهوة 3 (نسائي بودكاست مريح)" },
+      { id: "custom", labelAr: "صوت مخصص (ارفع مقطعاً رجالياً أو نسائياً)" },
     ],
   },
   {
     id: "omnivoice",
-    name: "لهجتنا OmniVoice v2",
+    name: "لهجتنا OmniVoice v2 (ZeroGPU)",
     repo: "oddadmix/lahgtna-omnivoice-v2",
-    license: "Apache-2.0 (k2-fsa/OmniVoice)",
+    license: "Apache-2.0 (ZeroGPU ~3.5 دقيقة/يوم)",
     architecture: "Diffusion Language Model (OmniVoice)",
     descAr:
-      "نموذج لهجات عربية موحد يدعم الدارجة الجزائرية والتشكيل وتصميم الصوت (جنس/عمر/طبقة) أو استنساخ أي صوت فوراً.",
+      "يخضع لنفس حصة ZeroGPU اليومية على Hugging Face (~3.5 دقيقة/يوم للحساب المجاني). لتشغيله بلا حدود استخدم دفتر Colab المرفق.",
     supportsCloning: true,
     presetVoices: [
       { id: "design_male", labelAr: "تصميم صوت رجالي (بدون مقطع)" },
@@ -127,30 +164,14 @@ export const OPENSOURCE_ENGINES: OpenSourceEngineInfo[] = [
   },
   {
     id: "chatterbox",
-    name: "لهجتنا Chatterbox Multilingual",
+    name: "لهجتنا Chatterbox (ZeroGPU)",
     repo: "oddadmix/lahgtna-chatterbox-demo",
-    license: "MIT",
+    license: "MIT (ZeroGPU ~3.5 دقيقة/يوم)",
     architecture: "Chatterbox Arabic Dialects",
     descAr:
-      "نموذج تعبيري عالي الجودة لاستنساخ الصوت باللهجات العربية والمغاربية مع تحكم في حدة التعبير العاطفي.",
+      "نموذج تعبيري على ZeroGPU (يشترك في نفس الحصة اليومية المجانية على Hugging Face).",
     supportsCloning: true,
     presetVoices: [{ id: "custom", labelAr: "استنساخ من مقطع مرجعي" }],
-  },
-  {
-    id: "local-python",
-    name: "الخادم المحلي (KasbahTTS-V0 / Hadra-Kokoro)",
-    repo: "algerian-nlp/Hadra-TTS-kokoro + Voice213/KasbahTTS-V0",
-    license: "MIT / Apache-2.0",
-    architecture: "Self-Hosted FastAPI (CPU Kokoro-82M / GPU F5-TTS)",
-    descAr:
-      "يتصل بخادم بايثون المحلي المرفق داخل المشروع (python-engine/server.py) لتشغيل النماذج المفتوحة المصدر 100% على جهازك أو سيرفر GPU خاص دون قيود.",
-    supportsCloning: true,
-    presetVoices: [
-      { id: "kahwa", labelAr: "قهوة (Kokoro-82M سريع على CPU)" },
-      { id: "loubna", labelAr: "لبنى (Kokoro-82M نسائي)" },
-      { id: "rawi", labelAr: "راوي (Kokoro-82M قصصي)" },
-      { id: "kasbah_custom", labelAr: "KasbahTTS-V0 (استنساخ صوتي GPU)" },
-    ],
   },
 ];
 

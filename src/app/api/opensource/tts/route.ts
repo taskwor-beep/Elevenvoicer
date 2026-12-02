@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { resolveApiKeys, safeJsonOrText } from "@/lib/api-helpers";
 import { callGradioAudioEndpoint, uploadToGradioSpace } from "@/lib/gradio-client";
 
@@ -6,17 +7,47 @@ const KASBAH_SPACE = "https://yasuogg-kasbahtts-v1.hf.space";
 const OMNIVOICE_SPACE = "https://oddadmix-lahgtna-omnivoice-demo.hf.space";
 const CHATTERBOX_SPACE = "https://oddadmix-lahgtna-chatterbox-demo.hf.space";
 
+async function synthesizeEdgeTTS(
+  text: string,
+  voiceName: string,
+  speed: number,
+  pitchHz: number
+): Promise<Buffer> {
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voiceName, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+
+  const ratePct = Math.round((speed - 1) * 100);
+  const rateStr = `${ratePct >= 0 ? "+" : ""}${ratePct}%`;
+  const pitchStr = `${pitchHz >= 0 ? "+" : ""}${Math.round(pitchHz)}Hz`;
+
+  const { audioStream } = tts.toStream(text, {
+    rate: rateStr,
+    pitch: pitchStr,
+  });
+
+  const chunks: Buffer[] = [];
+  await new Promise<void>((resolve, reject) => {
+    audioStream.on("data", (chunk: Buffer) => chunks.push(Buffer.from(chunk)));
+    audioStream.on("end", () => resolve());
+    audioStream.on("error", (err: Error) => reject(err));
+  });
+  tts.close();
+
+  return Buffer.concat(chunks);
+}
+
 export async function POST(req: NextRequest) {
   const { hfToken, localEngineUrl } = resolveApiKeys(req);
 
   try {
     const form = await req.formData();
-    const engine = form.get("engine")?.toString() || "kasbah-v1";
+    const engine = form.get("engine")?.toString() || "edge-dz";
     const text = form.get("text")?.toString().trim() || "";
-    const voice = form.get("voice")?.toString() || "loubna_1";
+    const voice = form.get("voice")?.toString() || "ar-DZ-IsmaelNeural";
     const refText = form.get("ref_text")?.toString() || "";
     const dialect = form.get("dialect")?.toString() || "Algerian Lahgtna";
     const speed = Number(form.get("speed")?.toString() || "1.0");
+    const pitch = Number(form.get("pitch")?.toString() || "0");
     const temperature = Number(form.get("temperature")?.toString() || "0.7");
     const exaggeration = Number(form.get("exaggeration")?.toString() || "0.5");
     const stripDiacritics = form.get("strip_diacritics")?.toString() !== "false";
@@ -26,13 +57,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "النص مطلوب للتوليد." }, { status: 400 });
     }
 
-    // Engine 4: Self-Hosted Python Open-Source Worker (KasbahTTS-V0 / Hadra-TTS-kokoro)
+    // Engine 0 (Default Unlimited Free): Edge Neural TTS (ar-DZ-IsmaelNeural / ar-DZ-AminaNeural / etc.)
+    if (engine === "edge-dz") {
+      const targetVoice = voice.includes("Neural") ? voice : "ar-DZ-IsmaelNeural";
+      const mp3Buf = await synthesizeEdgeTTS(text, targetVoice, speed, pitch);
+      return new NextResponse(new Uint8Array(mp3Buf), {
+        status: 200,
+        headers: {
+          "Content-Type": "audio/mpeg",
+          "X-Engine-Mode": "edge-neural-unlimited",
+        },
+      });
+    }
+
+    // Engine 1: Self-Hosted / Free Google Colab Python Worker (KasbahTTS-V0 / Hadra-TTS-kokoro)
     if (engine === "local-python") {
       if (!localEngineUrl) {
         return NextResponse.json(
           {
             error:
-              "رابط الخادم المحلي غير مضبوط. شغّل python-engine/server.py وأضف LOCAL_OPENSOURCE_TTS_URL.",
+              "رابط خادم Colab أو الخادم المحلي غير مضبوط. شغّل دفتر Google Colab المجاني (Voicer213_Colab_Free_GPU.ipynb) والصق الرابط هنا.",
             needsSetup: true,
           },
           { status: 424 }
@@ -55,7 +99,7 @@ export async function POST(req: NextRequest) {
 
       if (!localRes.ok) {
         const msg = await safeJsonOrText(localRes);
-        return NextResponse.json({ error: `Local Python Engine error: ${msg}` }, { status: localRes.status });
+        return NextResponse.json({ error: `Colab/Local Engine error: ${msg}` }, { status: localRes.status });
       }
 
       const bytes = await localRes.arrayBuffer();
@@ -68,7 +112,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Engine 1: KasbahTTS V1 (Built on Voice213/KasbahTTS-V0 / F5-TTS)
+    // Engine 2: KasbahTTS V1 (ZeroGPU)
     if (engine === "kasbah-v1") {
       let uploadedRef = null;
       const selectedVoice = refAudio instanceof Blob ? "custom" : voice;
@@ -91,12 +135,12 @@ export async function POST(req: NextRequest) {
         selectedVoice,
         uploadedRef,
         refText,
-        true, // consent
+        true,
         temperature,
-        0.95, // top_p
-        0, // top_k
-        30, // max_seconds
-        -1, // seed
+        0.95,
+        0,
+        30,
+        -1,
         stripDiacritics,
       ];
 
@@ -116,7 +160,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Engine 2: Lahgtna OmniVoice v2 (Design or Zero-Shot Clone)
+    // Engine 3: Lahgtna OmniVoice v2 (ZeroGPU)
     if (engine === "omnivoice") {
       if (refAudio instanceof Blob) {
         const uploadedRef = await uploadToGradioSpace(
@@ -130,14 +174,14 @@ export async function POST(req: NextRequest) {
           dialect,
           uploadedRef,
           refText || "",
-          "", // instruct
-          32, // ns (steps)
-          2.0, // gs (guidance scale)
-          true, // dn (denoise)
-          speed, // sp
-          null, // du
-          true, // pp
-          true, // po
+          "",
+          32,
+          2.0,
+          true,
+          speed,
+          0,
+          true,
+          true,
         ];
         const { audioBytes, contentType } = await callGradioAudioEndpoint(
           OMNIVOICE_SPACE,
@@ -159,13 +203,13 @@ export async function POST(req: NextRequest) {
       const designPayload = [
         text,
         dialect,
-        32, // ns
-        2.0, // gs
-        true, // dn
-        speed, // sp
-        null, // du
-        true, // pp
-        true, // po
+        32,
+        2.0,
+        true,
+        speed,
+        0,
+        true,
+        true,
         genderParam,
         "Young Adult / شاب",
         "Moderate Pitch / درجة صوت معتدلة",
@@ -188,7 +232,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Engine 3: Lahgtna Chatterbox Multilingual
+    // Engine 4: Lahgtna Chatterbox (ZeroGPU)
     if (engine === "chatterbox") {
       let promptRef: unknown = null;
       if (refAudio instanceof Blob) {
@@ -227,7 +271,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: `Unknown open-source engine: ${engine}` }, { status: 400 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Open-source TTS generation failed";
-    const isQuota = /zerogpu|quota|rate limit|exceeded/i.test(message);
+    const isQuota = /zerogpu|quota|rate limit|exceeded|space execution returned an error/i.test(message);
     return NextResponse.json(
       {
         error: message,
