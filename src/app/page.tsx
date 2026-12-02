@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Mic2, Copy, ArrowLeftRight, Sparkles, Info } from "lucide-react";
+import { Mic2, Copy, ArrowLeftRight, Sparkles, Cpu } from "lucide-react";
 import Navbar from "@/components/Navbar";
+import OpenSourceStudio from "@/components/OpenSourceStudio";
 import DarijaStudio from "@/components/DarijaStudio";
 import VoiceCloner from "@/components/VoiceCloner";
 import VoiceChanger from "@/components/VoiceChanger";
@@ -15,17 +16,21 @@ import {
   UILang,
 } from "@/lib/catalog";
 
-type ActiveTab = "darija" | "clone" | "changer";
+type ActiveTab = "opensource" | "darija" | "clone" | "changer";
 
 export default function HomePage() {
   const [lang, setLang] = useState<UILang>("ar");
-  const [activeTab, setActiveTab] = useState<ActiveTab>("darija");
+  const [activeTab, setActiveTab] = useState<ActiveTab>("opensource");
 
   const [voice213Key, setVoice213Key] = useState("");
   const [elevenLabsKey, setElevenLabsKey] = useState("");
+  const [hfToken, setHfToken] = useState("");
+  const [localEngineUrl, setLocalEngineUrl] = useState("");
   const [serverStatus, setServerStatus] = useState({
     voice213Configured: false,
     elevenLabsConfigured: false,
+    hfTokenConfigured: false,
+    localEngineConfigured: false,
   });
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -40,8 +45,12 @@ export default function HomePage() {
   useEffect(() => {
     const savedV213 = localStorage.getItem("voicer_v213_key") || "";
     const savedEleven = localStorage.getItem("voicer_eleven_key") || "";
+    const savedHf = localStorage.getItem("voicer_hf_token") || "";
+    const savedLocalUrl = localStorage.getItem("voicer_local_tts_url") || "";
     if (savedV213) setVoice213Key(savedV213);
     if (savedEleven) setElevenLabsKey(savedEleven);
+    if (savedHf) setHfToken(savedHf);
+    if (savedLocalUrl) setLocalEngineUrl(savedLocalUrl);
 
     fetch("/api/status")
       .then((r) => r.json())
@@ -49,12 +58,13 @@ export default function HomePage() {
         setServerStatus({
           voice213Configured: Boolean(data.voice213Configured),
           elevenLabsConfigured: Boolean(data.elevenLabsConfigured),
+          hfTokenConfigured: Boolean(data.hfTokenConfigured),
+          localEngineConfigured: Boolean(data.localEngineConfigured),
         });
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
-  // Load live cloned/account voices from ElevenLabs if a key is available
   useEffect(() => {
     if (!elevenLabsKey && !serverStatus.elevenLabsConfigured) return;
     const headers: Record<string, string> = {};
@@ -81,14 +91,18 @@ export default function HomePage() {
           setSelectedClonedVoiceId(liveVoices[0].voice_id);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [elevenLabsKey, serverStatus.elevenLabsConfigured]);
 
-  const handleSaveKeys = (v213: string, eleven: string) => {
+  const handleSaveKeys = (v213: string, eleven: string, hf: string, localUrl: string) => {
     setVoice213Key(v213);
     setElevenLabsKey(eleven);
+    setHfToken(hf);
+    setLocalEngineUrl(localUrl);
     localStorage.setItem("voicer_v213_key", v213);
     localStorage.setItem("voicer_eleven_key", eleven);
+    localStorage.setItem("voicer_hf_token", hf);
+    localStorage.setItem("voicer_local_tts_url", localUrl);
   };
 
   const handleAudioGenerated = (item: GeneratedAudioItem) => {
@@ -108,14 +122,16 @@ export default function HomePage() {
 
   const v213Ready = serverStatus.voice213Configured || Boolean(voice213Key);
   const elevenReady = serverStatus.elevenLabsConfigured || Boolean(elevenLabsKey);
+  const hfReady = serverStatus.hfTokenConfigured || Boolean(hfToken);
+  const localReady = serverStatus.localEngineConfigured || Boolean(localEngineUrl);
 
   return (
     <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen bg-[#070b0f] text-slate-100">
       <Navbar
         lang={lang}
         onLangChange={setLang}
-        v213Ready={v213Ready}
-        elevenReady={elevenReady}
+        v213Ready={v213Ready || hfReady || localReady}
+        elevenReady={elevenReady || hfReady}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -125,96 +141,102 @@ export default function HomePage() {
           <div className="max-w-3xl space-y-3">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>مبني على تحليل REA الهندسي لموقعي Voice213 و ElevenLabs</span>
+              <span>مدمج بمحركات مفتوحة المصدر عالية الجودة للدارجة الجزائرية (KasbahTTS & OmniVoice)</span>
             </div>
             <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
               {lang === "ar"
                 ? "استوديو الدارجة الجزائرية + استنساخ وتحويل أي صوت"
                 : lang === "fr"
-                ? "Studio Darija Algérienne + Clonage & Conversion Vocale"
-                : "Algerian Darija TTS + AI Voice Cloning & Changer"}
+                  ? "Studio Darija Algérienne + Clonage & Conversion Vocale"
+                  : "Algerian Darija TTS + AI Voice Cloning & Changer"}
             </h1>
             <p className="text-sm leading-relaxed text-slate-300">
               {lang === "ar"
-                ? "حوّل نصوصك إلى تعليق صوتي طبيعي بالدارجة الجزائرية (30 صوتاً و7 لهجات و23 نبرة)، أو استنسخ أي صوت برفع مقاطع له وحوّل أي تسجيل إلى صوتك المستنسخ في ثوانٍ."
-                : "Convert scripts into authentic Algerian Darija speech (30 voices, 7 dialects, 23 tones), or clone and transform any voice from uploaded audio clips."}
+                ? "يدمج المنصة المفتوحة المصدر لـ Voice213 (KasbahTTS-V0/V1) ولهجتنا OmniVoice v2 وChatterbox وEL-HARRACHI-Lite للدارجة الجزائرية عالية الجودة، مع استوديو استنساخ وتحويل الأصوات عبر رفع المقاطع."
+                : "Integrates open-source Algerian Darija engines (KasbahTTS, Lahgtna OmniVoice v2, Chatterbox, Hadra-TTS-Kokoro) with instant voice cloning and voice changing."}
             </p>
           </div>
-
-          {!v213Ready || !elevenReady ? (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/5 px-4 py-3 text-xs text-amber-200">
-              <div className="flex items-center gap-2">
-                <Info className="h-4 w-4 shrink-0 text-amber-400" />
-                <span>
-                  الموقع يعمل الآن بوضع المعاينة المحلية. للتشغيل الاحترافي الحي، أدخل مفاتيح{" "}
-                  <strong>Voice213</strong> و/أو <strong>ElevenLabs</strong>.
-                </span>
-              </div>
-              <button
-                onClick={() => setSettingsOpen(true)}
-                className="rounded-xl bg-amber-500 px-3 py-1.5 font-bold text-slate-950 transition hover:bg-amber-400"
-              >
-                ضبط المفاتيح الآن
-              </button>
-            </div>
-          ) : null}
         </section>
 
         {/* Primary Workspace Tabs */}
-        <nav className="mb-6 grid gap-3 sm:grid-cols-3">
+        <nav className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <button
+            onClick={() => setActiveTab("opensource")}
+            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "opensource"
+                ? "border-emerald-400 bg-emerald-500/15 shadow-lg shadow-emerald-500/10"
+                : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
+              }`}
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300">
+              <Cpu className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-sm font-extrabold text-white">1. الدارجة المفتوحة المصدر</p>
+              <p className="text-xs text-slate-400">KasbahTTS & OmniVoice (مجاني)</p>
+            </div>
+          </button>
+
           <button
             onClick={() => setActiveTab("darija")}
-            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${
-              activeTab === "darija"
+            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "darija"
                 ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
                 : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
-            }`}
+              }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
               <Mic2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">1. الدارجة الجزائرية (Voice213)</p>
-              <p className="text-xs text-slate-400">تحويل النص لصوت بـ 30 صوتاً و7 لهجات</p>
+              <p className="text-sm font-extrabold text-white">2. استوديو Voice213</p>
+              <p className="text-xs text-slate-400">30 صوتاً و7 لهجات و23 نبرة</p>
             </div>
           </button>
 
           <button
             onClick={() => setActiveTab("clone")}
-            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${
-              activeTab === "clone"
+            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "clone"
                 ? "border-cyan-500 bg-cyan-500/10 shadow-lg shadow-cyan-500/10"
                 : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
-            }`}
+              }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-cyan-500/15 text-cyan-400">
               <Copy className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">2. استنساخ صوت (ElevenLabs)</p>
+              <p className="text-sm font-extrabold text-white">3. استنساخ صوت (ElevenLabs)</p>
               <p className="text-xs text-slate-400">رفع مقاطع أو تسجيل لبناء نسخة صوتية</p>
             </div>
           </button>
 
           <button
             onClick={() => setActiveTab("changer")}
-            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${
-              activeTab === "changer"
+            className={`flex items-center gap-3 rounded-2xl border p-4 text-right transition ${activeTab === "changer"
                 ? "border-teal-400 bg-teal-500/10 shadow-lg shadow-teal-500/10"
                 : "border-slate-800 bg-[#0d141c] hover:border-slate-700"
-            }`}
+              }`}
           >
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-300">
               <ArrowLeftRight className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-extrabold text-white">3. تحويل الصوت والجسر الذكي</p>
-              <p className="text-xs text-slate-400">تحويل أي مقطع + نطق الدارجة بصوتك</p>
+              <p className="text-sm font-extrabold text-white">4. تحويل الصوت والجسر</p>
+              <p className="text-xs text-slate-400">تحويل أي مقطع + الدارجة بصوتك</p>
             </div>
           </button>
         </nav>
 
-        {/* Active Studio Panel */}
+        {activeTab === "opensource" && (
+          <OpenSourceStudio
+            lang={lang}
+            hfToken={hfToken}
+            localEngineUrl={localEngineUrl}
+            hfConfigured={hfReady}
+            localConfigured={localReady}
+            onAudioGenerated={handleAudioGenerated}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        )}
+
         {activeTab === "darija" && (
           <DarijaStudio
             lang={lang}
@@ -248,7 +270,6 @@ export default function HomePage() {
           />
         )}
 
-        {/* Audio Player & Generation History */}
         <AudioStudioBar
           history={history}
           activeId={activeAudioId}
@@ -262,8 +283,12 @@ export default function HomePage() {
         onClose={() => setSettingsOpen(false)}
         voice213Key={voice213Key}
         elevenLabsKey={elevenLabsKey}
+        hfToken={hfToken}
+        localEngineUrl={localEngineUrl}
         serverV213Configured={serverStatus.voice213Configured}
         serverElevenConfigured={serverStatus.elevenLabsConfigured}
+        serverHfConfigured={serverStatus.hfTokenConfigured}
+        serverLocalConfigured={serverStatus.localEngineConfigured}
         onSaveKeys={handleSaveKeys}
       />
     </div>

@@ -8,9 +8,13 @@ interface SettingsModalProps {
   onClose: () => void;
   voice213Key: string;
   elevenLabsKey: string;
+  hfToken: string;
+  localEngineUrl: string;
   serverV213Configured: boolean;
   serverElevenConfigured: boolean;
-  onSaveKeys: (v213: string, eleven: string) => void;
+  serverHfConfigured: boolean;
+  serverLocalConfigured: boolean;
+  onSaveKeys: (v213: string, eleven: string, hf: string, localUrl: string) => void;
 }
 
 export default function SettingsModal({
@@ -18,33 +22,39 @@ export default function SettingsModal({
   onClose,
   voice213Key,
   elevenLabsKey,
+  hfToken,
+  localEngineUrl,
   serverV213Configured,
   serverElevenConfigured,
+  serverHfConfigured,
+  serverLocalConfigured,
   onSaveKeys,
 }: SettingsModalProps) {
   const [v213, setV213] = useState(voice213Key);
   const [eleven, setEleven] = useState(elevenLabsKey);
+  const [hf, setHf] = useState(hfToken);
+  const [localUrl, setLocalUrl] = useState(localEngineUrl);
 
   if (!open) return null;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveKeys(v213.trim(), eleven.trim());
+    onSaveKeys(v213.trim(), eleven.trim(), hf.trim(), localUrl.trim());
     onClose();
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-800 bg-[#0d131a] p-6 shadow-2xl">
+      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-800 bg-[#0d131a] p-6 shadow-2xl">
         <div className="mb-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
               <KeyRound className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-white">إعداد مفاتيح التشغيل الحقيقي (API Keys)</h2>
+              <h2 className="text-lg font-bold text-white">إعداد المحركات والمفاتيح (Open-Source & API)</h2>
               <p className="text-xs text-slate-400">
-                تُرسل المفاتيح بأمان عبر خادم Next.js المحلي ولا تُنشر للعلن
+                تُمرّر المفاتيح بأمان عبر خادم Next.js المحلي
               </p>
             </div>
           </div>
@@ -57,18 +67,75 @@ export default function SettingsModal({
         </div>
 
         <form onSubmit={handleSave} className="space-y-4">
+          {/* Open Source Free HF Token */}
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-sm font-bold text-emerald-300">
+                توكن Hugging Face المجاني (لتشغيل KasbahTTS & OmniVoice)
+              </label>
+              {serverHfConfigured ? (
+                <span className="flex items-center gap-1 text-xs text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط
+                </span>
+              ) : (
+                <span className="text-xs text-slate-400">اختياري / يرفع حصة ZeroGPU</span>
+              )}
+            </div>
+            <input
+              type="password"
+              dir="ltr"
+              value={hf}
+              onChange={(e) => setHf(e.target.value)}
+              placeholder="hf_..."
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
+            />
+            <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
+              <span>مجاني 100% — لتجاوز حد ZeroGPU المجهول</span>
+              <a
+                href="https://huggingface.co/settings/tokens"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
+              >
+                أنشئ توكن مجاني <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
+          </div>
+
+          {/* Local Self-Hosted Python Worker */}
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-sm font-bold text-teal-300">
+                رابط الخادم المحلي المفتوح المصدر (python-engine)
+              </label>
+              {serverLocalConfigured && (
+                <span className="flex items-center gap-1 text-xs text-emerald-400">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط
+                </span>
+              )}
+            </div>
+            <input
+              type="url"
+              dir="ltr"
+              value={localUrl}
+              onChange={(e) => setLocalUrl(e.target.value)}
+              placeholder="http://127.0.0.1:8000"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-teal-500 focus:outline-none"
+            />
+          </div>
+
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="mb-2 flex items-center justify-between">
               <label className="text-sm font-bold text-emerald-300">
-                1. مفتاح Voice213 API (تحويل النص إلى دارجة جزائرية)
+                مفتاح Voice213 API (اختياري — النسخة التجارية)
               </label>
               {serverV213Configured ? (
                 <span className="flex items-center gap-1 text-xs text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط في .env.local
+                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-xs text-amber-400">
-                  <AlertTriangle className="h-3.5 w-3.5" /> غير مضبوط في الخادم
+                  <AlertTriangle className="h-3.5 w-3.5" /> غير مضبوط
                 </span>
               )}
             </div>
@@ -80,31 +147,20 @@ export default function SettingsModal({
               placeholder="sk_live_..."
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-emerald-500 focus:outline-none"
             />
-            <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-              <span>Endpoint: https://api.voice213.com/api/v1/tts</span>
-              <a
-                href="https://docs.voice213.com/api-reference/introduction"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
-              >
-                وثائق Voice213 <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="mb-2 flex items-center justify-between">
               <label className="text-sm font-bold text-cyan-300">
-                2. مفتاح ElevenLabs API (استنساخ وتحويل الأصوات)
+                مفتاح ElevenLabs API (لاستنساخ وتحويل الأصوات)
               </label>
               {serverElevenConfigured ? (
                 <span className="flex items-center gap-1 text-xs text-cyan-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط في .env.local
+                  <CheckCircle2 className="h-3.5 w-3.5" /> مضبوط
                 </span>
               ) : (
                 <span className="flex items-center gap-1 text-xs text-amber-400">
-                  <AlertTriangle className="h-3.5 w-3.5" /> غير مضبوط في الخادم
+                  <AlertTriangle className="h-3.5 w-3.5" /> غير مضبوط
                 </span>
               )}
             </div>
@@ -116,21 +172,6 @@ export default function SettingsModal({
               placeholder="sk_..."
               className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-cyan-500 focus:outline-none"
             />
-            <div className="mt-2 flex items-center justify-between text-xs text-slate-400">
-              <span>Endpoints: /v1/voices/add & /v1/speech-to-speech</span>
-              <a
-                href="https://elevenlabs.io/app/developers/api-keys"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-cyan-400 hover:underline"
-              >
-                احصل على المفتاح <ExternalLink className="h-3 w-3" />
-              </a>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200/90">
-            <strong>ملاحظة:</strong> بدون مفاتيح API يعمل الموقع في <strong>وضع المعاينة التجريبي</strong> (توليد تجريبي بالمتصفح + معالجة صوتية محلية عبر Web Audio API). بمجرد إضافة المفاتيح هنا أو في ملف <code className="rounded bg-black/40 px-1">.env.local</code> يتحول الموقع فوراً للتشغيل الاحترافي الحي.
           </div>
 
           <div className="flex justify-end gap-2 pt-2">

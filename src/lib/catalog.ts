@@ -60,7 +60,16 @@ export interface ClonedVoiceItem {
 export interface GeneratedAudioItem {
   id: string;
   title: string;
-  engine: "voice213" | "elevenlabs-clone-tts" | "elevenlabs-sts" | "darija-bridge" | "demo-preview";
+  engine:
+  | "voice213"
+  | "elevenlabs-clone-tts"
+  | "elevenlabs-sts"
+  | "darija-bridge"
+  | "opensource-kasbah"
+  | "opensource-omnivoice"
+  | "opensource-chatterbox"
+  | "opensource-local"
+  | "demo-preview";
   voiceName: string;
   dialect?: string;
   text?: string;
@@ -69,6 +78,81 @@ export interface GeneratedAudioItem {
   createdAt: string;
   isDemo: boolean;
 }
+
+export interface OpenSourceEngineInfo {
+  id: "kasbah-v1" | "omnivoice" | "chatterbox" | "local-python";
+  name: string;
+  repo: string;
+  license: string;
+  architecture: string;
+  descAr: string;
+  supportsCloning: boolean;
+  presetVoices: { id: string; labelAr: string }[];
+}
+
+export const OPENSOURCE_ENGINES: OpenSourceEngineInfo[] = [
+  {
+    id: "kasbah-v1",
+    name: "KasbahTTS V1 (صوت القصبة)",
+    repo: "Voice213/KasbahTTS-V0 / yasuogg/KasbahTTS-V1",
+    license: "MIT",
+    architecture: "F5-TTS / Habibi-TTS (DiT Flow Matching)",
+    descAr:
+      "النموذج المفتوح المصدر المطور للدارجة الجزائرية الأصلية (من مطوري Voice213)، يدعم أصواتاً جزائرية جاهزة واستنساخ أي صوت من عينة 5–15 ثانية.",
+    supportsCloning: true,
+    presetVoices: [
+      { id: "loubna_1", labelAr: "لبنى 1 (نسائي واضح)" },
+      { id: "loubna_2", labelAr: "لبنى 2 (نسائي سردي)" },
+      { id: "loubna_3", labelAr: "لبنى 3 (نسائي دافئ)" },
+      { id: "kahwa_1", labelAr: "قهوة 1 (رجالي بودكاست)" },
+      { id: "kahwa_2", labelAr: "قهوة 2 (رجالي حيوي)" },
+      { id: "kahwa_3", labelAr: "قهوة 3 (رجالي هادئ)" },
+      { id: "custom", labelAr: "استنساخ صوت مخصص (رفع مقطع)" },
+    ],
+  },
+  {
+    id: "omnivoice",
+    name: "لهجتنا OmniVoice v2",
+    repo: "oddadmix/lahgtna-omnivoice-v2",
+    license: "Apache-2.0 (k2-fsa/OmniVoice)",
+    architecture: "Diffusion Language Model (OmniVoice)",
+    descAr:
+      "نموذج لهجات عربية موحد يدعم الدارجة الجزائرية والتشكيل وتصميم الصوت (جنس/عمر/طبقة) أو استنساخ أي صوت فوراً.",
+    supportsCloning: true,
+    presetVoices: [
+      { id: "design_male", labelAr: "تصميم صوت رجالي (بدون مقطع)" },
+      { id: "design_female", labelAr: "تصميم صوت نسائي (بدون مقطع)" },
+      { id: "custom", labelAr: "استنساخ صوت مخصص (رفع مقطع)" },
+    ],
+  },
+  {
+    id: "chatterbox",
+    name: "لهجتنا Chatterbox Multilingual",
+    repo: "oddadmix/lahgtna-chatterbox-demo",
+    license: "MIT",
+    architecture: "Chatterbox Arabic Dialects",
+    descAr:
+      "نموذج تعبيري عالي الجودة لاستنساخ الصوت باللهجات العربية والمغاربية مع تحكم في حدة التعبير العاطفي.",
+    supportsCloning: true,
+    presetVoices: [{ id: "custom", labelAr: "استنساخ من مقطع مرجعي" }],
+  },
+  {
+    id: "local-python",
+    name: "الخادم المحلي (KasbahTTS-V0 / Hadra-Kokoro)",
+    repo: "algerian-nlp/Hadra-TTS-kokoro + Voice213/KasbahTTS-V0",
+    license: "MIT / Apache-2.0",
+    architecture: "Self-Hosted FastAPI (CPU Kokoro-82M / GPU F5-TTS)",
+    descAr:
+      "يتصل بخادم بايثون المحلي المرفق داخل المشروع (python-engine/server.py) لتشغيل النماذج المفتوحة المصدر 100% على جهازك أو سيرفر GPU خاص دون قيود.",
+    supportsCloning: true,
+    presetVoices: [
+      { id: "kahwa", labelAr: "قهوة (Kokoro-82M سريع على CPU)" },
+      { id: "loubna", labelAr: "لبنى (Kokoro-82M نسائي)" },
+      { id: "rawi", labelAr: "راوي (Kokoro-82M قصصي)" },
+      { id: "kasbah_custom", labelAr: "KasbahTTS-V0 (استنساخ صوتي GPU)" },
+    ],
+  },
+];
 
 export const DARIJA_DIALECTS: DialectOption[] = [
   { id: "algiers", labelAr: "العاصمية (الجزائر)", labelEn: "Algiers", labelFr: "Algéroise", regionTag: "16" },

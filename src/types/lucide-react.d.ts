@@ -15,6 +15,7 @@ declare module "lucide-react" {
   export const Check: LucideIcon;
   export const CheckCircle2: LucideIcon;
   export const Copy: LucideIcon;
+  export const Cpu: LucideIcon;
   export const Download: LucideIcon;
   export const ExternalLink: LucideIcon;
   export const FileAudio: LucideIcon;
@@ -35,6 +36,7 @@ declare module "lucide-react" {
   export const Sliders: LucideIcon;
   export const Sparkles: LucideIcon;
   export const Square: LucideIcon;
+  export const Terminal: LucideIcon;
   export const Trash2: LucideIcon;
   export const Upload: LucideIcon;
   export const User: LucideIcon;
